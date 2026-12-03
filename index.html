@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор оцінок: UA → SK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f4f7fb;
+      color: #0f172a;
+    }
+
+    /* Акуратна горизонтальна та вертикальна прокрутка */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Прихований інпут для файлів за межами интерактивних карток, щоб уникнути подвійного кліку або блокувань -->
+  <input
+    id="fileInput"
+    type="file"
+    accept="image/*,application/pdf,.pdf"
+    class="sr-only"
+  />
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+    <!-- Шапка сайту та панель швидких дій -->
+    <header class="bg-white border border-slate-200/90 rounded-2xl shadow-sm p-4 sm:p-6 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 mb-2">
+            <span>UA (12-бальна)</span>
+            <span>→</span>
+            <span>SK (1–5, де 1 — найвищий бал)</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Калькулятор оцінок: UA → SK
+          </h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Автоматичне переведення українських шкільних оцінок у словацьку шкалу, підрахунок середніх балів по роках і загалом та розпізнавання фото й PDF-сканів
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label
+            for="fileInput"
+            id="btnHeaderUpload"
+            role="button"
+            tabindex="0"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 shadow-sm transition cursor-pointer select-none"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Завантажити фото / PDF</span>
+          </label>
+
+          <button
+            id="btnResetDemo"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200/75 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Скинути приклад</span>
+          </button>
+
+          <button
+            id="btnOpenClearModal"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition cursor-pointer"
+          >
+            <span>Очистити</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Легенда шкали переведення -->
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <span class="font-semibold text-slate-700 mr-1">Шкала переведення:</span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">12, 11, 10 → 1</span>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 font-semibold">9, 8, 7 → 2</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">6, 5 → 3</span>
+          <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-800 border border-orange-200 font-semibold">4 → 4</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-semibold">1, 2, 3 → 5</span>
+        </div>
+        <div class="text-xs text-slate-500">
+          Порожні клітинки, «-», «—» та «н/а» ігноруються. Дані зберігаються у браузері автоматично.
+        </div>
+      </div>
+
+      <!-- Зона завантаження фото або відсканованого PDF (Drag & Drop + Label/Button) -->
+      <div class="mt-5 pt-4 border-t border-slate-100">
+        <div
+          id="dropZone"
+          class="relative rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50/75 hover:border-emerald-500 transition p-4 sm:p-5"
+        >
+          <!-- Звичайний стан зони завантаження -->
+          <div id="dropZoneIdle" class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 text-center sm:text-left">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm sm:text-base font-bold text-slate-900">
+                  Розпізнавання оцінок з фото або відсканованого PDF (ШІ)
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Перетягніть фото довідки/табеля чи PDF-скан сюди або натисніть кнопку вибору (JPG, PNG, WEBP, PDF)
+                </p>
+              </div>
+            </div>
+
+            <label
+              for="fileInput"
+              id="btnPickFile"
+              role="button"
+              tabindex="0"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 shadow-xs transition shrink-0 cursor-pointer select-none"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+              <span>Обрати файл</span>
+            </label>
+          </div>
+
+          <!-- Індикатор завантаження та аналізу -->
+          <div id="dropZoneLoading" class="hidden py-2 flex flex-col sm:flex-row items-center justify-center gap-3.5 text-center sm:text-left">
+            <svg class="w-7 h-7 text-emerald-600 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <div>
+              <p id="loadingTitle" class="text-sm sm:text-base font-bold text-emerald-900">
+                Аналізуємо документ та розпізнаємо оцінки...
+              </p>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Зчитуємо навчальні періоди, назви предметів та бали за 12-бальною шкалою
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вбудована панель попереднього перегляду завантаженого фото або PDF -->
+        <div id="previewPanel" class="hidden mt-3 rounded-2xl border border-slate-200 bg-slate-50/90 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="previewTypeBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-blue-100 text-blue-800 border border-blue-200 shrink-0">
+                ФАЙЛ
+              </span>
+              <span id="previewFileName" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">
+                Завантажений документ
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="btnToggleInlinePreview"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Згорнути перегляд
+              </button>
+              <button
+                id="btnFullscreenPreview"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition cursor-pointer"
+              >
+                На весь екран
+              </button>
+              <a
+                id="btnOpenNewTab"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+              >
+                Відкрити у новій вкладці ↗
+              </a>
+              <button
+                id="btnHidePreviewPanel"
+                type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                title="Сховати панель перегляду"
+              >
+                Сховати
+              </button>
+            </div>
+          </div>
+
+          <div id="inlinePreviewBody" class="p-3 sm:p-4 bg-slate-200/40 flex justify-center">
+            <!-- Вставляється <img> або <iframe> динамічно -->
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Банер статусу / сповіщень -->
+    <div id="statusBanner" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-medium border flex items-center justify-between gap-3 shadow-2xs">
+      <div class="flex items-center gap-2.5">
+        <span id="statusIcon" class="text-base leading-none">ℹ</span>
+        <span id="statusText"></span>
+      </div>
+      <button id="btnCloseStatus" type="button" class="text-current opacity-70 hover:opacity-100 font-bold px-1.5 py-0.5 rounded-lg cursor-pointer">
+        ✕
+      </button>
+    </div>
+
+    <!-- Блок підсумків: загальний середній бал та картки за кожен рік -->
+    <section aria-label="Підсумкові середні бали" class="mb-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Картка загального середнього балу -->
+        <div class="lg:col-span-4 bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-100">
+                Загальний середній бал (SK)
+              </span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-white">
+                Шкала 1–5
+              </span>
+            </div>
+
+            <div id="overallAvgValue" class="text-4xl sm:text-5xl font-extrabold tracking-tight mt-3">
+              —
+            </div>
+
+            <!-- Перемикач методу розрахунку загального середнього балу -->
+            <div class="mt-4">
+              <label for="calcMethodSelect" class="sr-only">Метод розрахунку загального середнього балу</label>
+              <select
+                id="calcMethodSelect"
+                class="w-full text-xs sm:text-sm font-semibold bg-white/15 hover:bg-white/20 text-white border border-white/25 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-white/40 transition cursor-pointer"
+              >
+                <option value="yearly" class="text-slate-900 bg-white">Метод: середнє з річних середніх балів</option>
+                <option value="all" class="text-slate-900 bg-white">Метод: середнє по всіх оцінках разом</option>
+              </select>
+            </div>
+
+            <p id="calcMethodHint" class="text-xs text-blue-100 mt-2 leading-relaxed">
+              Середнє арифметичне річних середніх значень по активних періодах
+            </p>
+          </div>
+
+          <div id="overallSecondaryMeta" class="mt-4 pt-3 border-t border-white/15 text-xs text-blue-100 flex flex-wrap items-center justify-between gap-2">
+            <span>Середнє всіх оцінок: —</span>
+            <span>Враховано оцінок: 0</span>
+          </div>
+        </div>
+
+        <!-- Картки середніх балів по кожному року / семестру -->
+        <div class="lg:col-span-8 bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500">
+              Середній бал за кожен навчальний рік / період
+            </h2>
+            <span id="yearsCountBadge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+              0 періодів
+            </span>
+          </div>
+
+          <div id="yearCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <!-- Заповнюється динамічно -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Інтерактивна таблиця предметів і років -->
+    <section class="bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnAddSubject"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Додати предмет</span>
+          </button>
+
+          <button
+            id="btnAddYear"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200/75 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Додати рік / семестр</span>
+          </button>
+        </div>
+
+        <!-- Перемикач режиму відображення оцінок у клітинках -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500">Вигляд оцінок у таблиці:</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="Режим відображення оцінок">
+            <button
+              id="btnModeBoth"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              UA → SK (наприклад: 8 → 2)
+            </button>
+            <button
+              id="btnModeSkOnly"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              Лише SK (наприклад: 2)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto table-scroll">
+        <table class="w-full text-left border-collapse">
+          <thead id="tableHead" class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600"></thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          <tfoot id="tableFoot" class="bg-slate-50/95 border-t-2 border-slate-200 text-sm font-bold text-slate-800"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Модальне вікно повноекранного перегляду завантаженого документа -->
+  <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="modalDocTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">
+            Перегляд документа
+          </h3>
+          <p class="text-xs text-slate-500">
+            Звірте розпізнані оцінки з оригіналом довідки чи табеля
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            id="btnModalNewTab"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition"
+          >
+            Відкрити у новій вкладці ↗
+          </a>
+          <button
+            id="btnCloseFullscreenModal"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+          >
+            Закрити ✕
+          </button>
+        </div>
+      </div>
+      <div id="modalDocBody" class="p-3 sm:p-4 overflow-auto flex-1 bg-slate-100 flex items-center justify-center"></div>
+    </div>
+  </div>
+
+  <!-- Модальне вікно підтвердження очищення таблиці -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900">Очистити таблицю?</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Усі поточні предмети та оцінки буде видалено, залишиться порожня таблиця для ручного введення або завантаження нового документа.
+      </p>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button id="btnCancelClear" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+          Скасувати
+        </button>
+        <button id="btnConfirmClear" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer">
+          Так, очистити
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ua_sk_grade_calculator_state_v2';
+
+      // Реалістичний приклад шкільної довідки (8, 9, 10 та 11 класи)
+      const DEMO_DATA = {
+        calcMethod: 'yearly',   // 'yearly' | 'all'
+        displayMode: 'both',    // 'both' | 'sk_only'
+        years: [
+          { id: 'y8', label: '8 клас (2019–2020)' },
+          { id: 'y9', label: '9 клас (2020–2021)' },
+          { id: 'y10', label: '10 клас (2021–2022)' },
+          { id: 'y11s1', label: '11 клас, І сем. (2022–2023)' },
+        ],
+        subjects: [
+          { id: 's1', name: 'Українська мова', grades: { y8: '8', y9: '8', y10: '8', y11s1: '10' } },
+          { id: 's2', name: 'Українська література', grades: { y8: '9', y9: '9', y10: '9', y11s1: '10' } },
+          { id: 's3', name: 'Англійська мова', grades: { y8: '8', y9: '7', y10: '8', y11s1: '10' } },
+          { id: 's4', name: 'Зарубіжна література', grades: { y8: '8', y9: '9', y10: '10', y11s1: '11' } },
+          { id: 's5', name: 'Історія України', grades: { y8: '7', y9: '7', y10: '9', y11s1: '10' } },
+          { id: 's6', name: 'Всесвітня історія', grades: { y8: '10', y9: '8', y10: '9', y11s1: '11' } },
+          { id: 's7', name: 'Громадянська освіта', grades: { y8: '-', y9: '-', y10: '12', y11s1: '-' } },
+          { id: 's8', name: 'Правознавство', grades: { y8: '-', y9: '9', y10: '-', y11s1: '-' } },
+          { id: 's9', name: 'Мистецтво', grades: { y8: '9', y9: '9', y10: '-', y11s1: '-' } },
+          { id: 's10', name: 'Алгебра', grades: { y8: '8', y9: '9', y10: '11', y11s1: '12' } },
+          { id: 's11', name: 'Геометрія', grades: { y8: '10', y9: '9', y10: '10', y11s1: '12' } },
+          { id: 's12', name: 'Біологія і екологія', grades: { y8: '8', y9: '7', y10: '8', y11s1: '10' } },
+          { id: 's13', name: 'Географія', grades: { y8: '8', y9: '8', y10: '9', y11s1: '10' } },
+          { id: 's14', name: 'Фізика', grades: { y8: '8', y9: '8', y10: '9', y11s1: '10' } },
+          { id: 's15', name: 'Астрономія', grades: { y8: '-', y9: '-', y10: '-', y11s1: '10' } },
+          { id: 's16', name: 'Хімія', grades: { y8: '9', y9: '8', y10: '8', y11s1: '10' } },
+          { id: 's17', name: 'Інформатика', grades: { y8: '10', y9: '10', y10: '8', y11s1: '11' } },
+          { id: 's18', name: 'Технології', grades: { y8: '10', y9: '11', y10: '9', y11s1: '12' } },
+          { id: 's19', name: 'Фізична культура', grades: { y8: '10', y9: '9', y10: '11', y11s1: '11' } },
+          { id: 's20', name: 'Основи здоров’я', grades: { y8: '9', y9: '10', y10: '-', y11s1: '-' } },
+          { id: 's21', name: 'Захист України', grades: { y8: '-', y9: '-', y10: '11', y11s1: '11' } },
+        ],
+      };
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+      }
+
+      function cloneDemo() {
+        return JSON.parse(JSON.stringify(DEMO_DATA));
+      }
+
+      function createBlankState() {
+        const y1 = { id: uid('y'), label: '8 клас' };
+        const y2 = { id: uid('y'), label: '9 клас' };
+        const y3 = { id: uid('y'), label: '10 клас' };
+        const y4 = { id: uid('y'), label: '11 клас' };
+        return {
+          calcMethod: 'yearly',
+          displayMode: 'both',
+          years: [y1, y2, y3, y4],
+          subjects: [
+            { id: uid('s'), name: 'Українська мова', grades: {} },
+          ],
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDemo();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.years) || !Array.isArray(parsed.subjects)) {
+            return cloneDemo();
+          }
+          return {
+            calcMethod: parsed.calcMethod === 'all' ? 'all' : 'yearly',
+            displayMode: parsed.displayMode === 'sk_only' ? 'sk_only' : 'both',
+            years: parsed.years,
+            subjects: parsed.subjects,
+          };
+        } catch (err) {
+          console.error('Помилка читання localStorage:', err);
+          return cloneDemo();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Помилка збереження у localStorage:', err);
+        }
+      }
+
+      /**
+       * Переводить українську оцінку (1–12) у словацьку шкалу (1–5):
+       * 12, 11, 10 -> 1
+       * 9, 8, 7    -> 2
+       * 6, 5       -> 3
+       * 4          -> 4
+       * 1, 2, 3    -> 5
+       * Порожні клітинки, '-', '—', '–', 'н/а' ігноруються (sk: null, valid: true).
+       */
+      function parseAndConvertGrade(raw) {
+        if (raw === null || raw === undefined) {
+          return { sk: null, valid: true, ignored: true };
+        }
+        const trimmed = String(raw).trim();
+        if (
+          trimmed === '' ||
+          trimmed === '-' ||
+          trimmed === '—' ||
+          trimmed === '–' ||
+          /^н\/а$/i.test(trimmed)
+        ) {
+          return { sk: null, valid: true, ignored: true };
+        }
+
+        const normalized = trimmed.replace(',', '.');
+        const num = Number(normalized);
+        if (!Number.isInteger(num) || num < 1 || num > 12) {
+          return { sk: null, valid: false, ignored: false };
+        }
+
+        let sk = 5;
+        if (num >= 10) sk = 1;
+        else if (num >= 7) sk = 2;
+        else if (num >= 5) sk = 3;
+        else if (num === 4) sk = 4;
+        else sk = 5;
+
+        return { sk, valid: true, ignored: false };
+      }
+
+      function average(values) {
+        if (!Array.isArray(values) || values.length === 0) return null;
+        const sum = values.reduce((acc, v) => acc + v, 0);
+        return sum / values.length;
+      }
+
+      function formatAvg(value) {
+        if (value === null || value === undefined || Number.isNaN(value)) return '—';
+        return value.toFixed(2);
+      }
+
+      function calculateStats() {
+        const allConvertedGrades = [];
+        const yearStats = state.years.map((year) => {
+          const gradesForYear = [];
+          state.subjects.forEach((subj) => {
+            const raw = subj.grades ? subj.grades[year.id] : '';
+            const { sk } = parseAndConvertGrade(raw);
+            if (sk !== null) {
+              gradesForYear.push(sk);
+              allConvertedGrades.push(sk);
+            }
+          });
+          return {
+            yearId: year.id,
+            label: year.label,
+            gradesCount: gradesForYear.length,
+            avg: average(gradesForYear),
+          };
+        });
+
+        const activeYearAverages = yearStats
+          .map((item) => item.avg)
+          .filter((val) => val !== null && !Number.isNaN(val));
+
+        const avgByYears = average(activeYearAverages);
+        const avgAllGrades = average(allConvertedGrades);
+
+        return {
+          yearStats,
+          avgByYears,
+          avgAllGrades,
+          totalGradesCount: allConvertedGrades.length,
+          activeYearsCount: activeYearAverages.length,
+        };
+      }
+
+      let state = loadState();
+      let isProcessingFile = false;
+      let currentPreviewUrl = null;
+      let currentPreviewIsPdf = false;
+      let currentPreviewName = '';
+      let inlinePreviewExpanded = true;
+
+      const dom = {
+        fileInput: document.getElementById('fileInput'),
+        dropZone: document.getElementById('dropZone'),
+        dropZoneIdle: document.getElementById('dropZoneIdle'),
+        dropZoneLoading: document.getElementById('dropZoneLoading'),
+        loadingTitle: document.getElementById('loadingTitle'),
+        btnHeaderUpload: document.getElementById('btnHeaderUpload'),
+        btnPickFile: document.getElementById('btnPickFile'),
+        btnResetDemo: document.getElementById('btnResetDemo'),
+        btnOpenClearModal: document.getElementById('btnOpenClearModal'),
+        previewPanel: document.getElementById('previewPanel'),
+        previewTypeBadge: document.getElementById('previewTypeBadge'),
+        previewFileName: document.getElementById('previewFileName'),
+        btnToggleInlinePreview: document.getElementById('btnToggleInlinePreview'),
+        btnFullscreenPreview: document.getElementById('btnFullscreenPreview'),
+        btnOpenNewTab: document.getElementById('btnOpenNewTab'),
+        btnHidePreviewPanel: document.getElementById('btnHidePreviewPanel'),
+        inlinePreviewBody: document.getElementById('inlinePreviewBody'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusIcon: document.getElementById('statusIcon'),
+        statusText: document.getElementById('statusText'),
+        btnCloseStatus: document.getElementById('btnCloseStatus'),
+        overallAvgValue: document.getElementById('overallAvgValue'),
+        calcMethodSelect: document.getElementById('calcMethodSelect'),
+        calcMethodHint: document.getElementById('calcMethodHint'),
+        overallSecondaryMeta: document.getElementById('overallSecondaryMeta'),
+        yearsCountBadge: document.getElementById('yearsCountBadge'),
+        yearCardsGrid: document.getElementById('yearCardsGrid'),
+        btnAddSubject: document.getElementById('btnAddSubject'),
+        btnAddYear: document.getElementById('btnAddYear'),
+        btnModeBoth: document.getElementById('btnModeBoth'),
+        btnModeSkOnly: document.getElementById('btnModeSkOnly'),
+        tableHead: document.getElementById('tableHead'),
+        tableBody: document.getElementById('tableBody'),
+        tableFoot: document.getElementById('tableFoot'),
+        fullscreenModal: document.getElementById('fullscreenModal'),
+        modalDocTitle: document.getElementById('modalDocTitle'),
+        btnModalNewTab: document.getElementById('btnModalNewTab'),
+        btnCloseFullscreenModal: document.getElementById('btnCloseFullscreenModal'),
+        modalDocBody: document.getElementById('modalDocBody'),
+        clearModal: document.getElementById('clearModal'),
+        btnCancelClear: document.getElementById('btnCancelClear'),
+        btnConfirmClear: document.getElementById('btnConfirmClear'),
+      };
+
+      function showStatus(message, type = 'info') {
+        const themes = {
+          info: {
+            classes: 'bg-blue-50 text-blue-900 border-blue-200',
+            icon: 'ℹ',
+          },
+          success: {
+            classes: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+            icon: '✓',
+          },
+          warning: {
+            classes: 'bg-amber-50 text-amber-900 border-amber-200',
+            icon: '!',
+          },
+          error: {
+            classes: 'bg-rose-50 text-rose-900 border-rose-200',
+            icon: '✕',
+          },
+        };
+        const current = themes[type] || themes.info;
+        dom.statusBanner.className = `mb-6 px-4 py-3 rounded-xl text-sm font-medium border flex items-center justify-between gap-3 shadow-2xs ${current.classes}`;
+        dom.statusIcon.textContent = current.icon;
+        dom.statusText.textContent = message;
+        dom.statusBanner.classList.remove('hidden');
+      }
+
+      function hideStatus() {
+        dom.statusBanner.classList.add('hidden');
+      }
+
+      function getSkBadgeStyle(sk) {
+        if (sk === 1) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+        if (sk === 2) return 'bg-sky-100 text-sky-800 border border-sky-200';
+        if (sk === 3) return 'bg-amber-100 text-amber-800 border border-amber-200';
+        if (sk === 4) return 'bg-orange-100 text-orange-800 border border-orange-200';
+        return 'bg-rose-100 text-rose-800 border border-rose-200';
+      }
+
+      function renderModeSwitch() {
+        const active = 'bg-white text-slate-900 shadow-xs border border-slate-200/80';
+        const inactive = 'text-slate-600 hover:text-slate-900 border border-transparent';
+
+        if (state.displayMode === 'sk_only') {
+          dom.btnModeSkOnly.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${active}`;
+          dom.btnModeBoth.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${inactive}`;
+        } else {
+          dom.btnModeBoth.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${active}`;
+          dom.btnModeSkOnly.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${inactive}`;
+        }
+      }
+
+      function renderSummary(stats) {
+        const isAllMode = state.calcMethod === 'all';
+        const primaryAvg = isAllMode ? stats.avgAllGrades : stats.avgByYears;
+
+        dom.overallAvgValue.textContent = formatAvg(primaryAvg);
+        dom.calcMethodSelect.value = state.calcMethod;
+        dom.calcMethodHint.textContent = isAllMode
+          ? 'Середнє арифметичне всіх переведених оцінок по всіх роках разом'
+          : 'Середнє арифметичне річних середніх значень по активних періодах';
+
+        const secondaryText = isAllMode
+          ? `Середнє з річних: <strong class="text-white">${formatAvg(stats.avgByYears)}</strong>`
+          : `По всіх оцінках разом: <strong class="text-white">${formatAvg(stats.avgAllGrades)}</strong>`;
+
+        dom.overallSecondaryMeta.innerHTML = `
+          <span>${secondaryText}</span>
+          <span>Враховано оцінок: <strong class="text-white">${stats.totalGradesCount}</strong></span>
+        `;
+
+        dom.yearsCountBadge.textContent = `${state.years.length} ${pluralPeriods(state.years.length)}`;
+
+        if (stats.yearStats.length === 0) {
+          dom.yearCardsGrid.innerHTML = `
+            <div class="col-span-full text-center py-6 text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
+              Немає доданих років або періодів. Натисніть «Додати рік / семестр».
+            </div>
+          `;
+          return;
+        }
+
+        dom.yearCardsGrid.innerHTML = stats.yearStats
+          .map((item) => {
+            const avgText = formatAvg(item.avg);
+            const pillColor =
+              item.avg === null
+                ? 'bg-slate-100 text-slate-500 border border-slate-200'
+                : item.avg <= 1.5
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : item.avg <= 2.5
+                ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                : item.avg <= 3.5
+                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                : 'bg-rose-50 text-rose-700 border border-rose-200';
+
+            return `
+              <div class="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 flex flex-col justify-between hover:border-slate-300 transition">
+                <div class="text-xs font-semibold text-slate-600 truncate" title="${escapeAttr(item.label)}">
+                  ${escapeHtml(item.label || 'Період')}
+                </div>
+                <div class="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span class="text-2xl font-extrabold text-slate-900">${avgText}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${pillColor}">
+                    ${item.gradesCount} ${pluralGrades(item.gradesCount)}
+                  </span>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderTable(stats) {
+        const canDeleteYear = state.years.length > 1;
+
+        const yearHeaders = state.years
+          .map((year) => {
+            return `
+              <th class="px-3 py-3 min-w-[165px] border-l border-slate-200 align-top">
+                <div class="flex items-center justify-between gap-1.5">
+                  <input
+                    type="text"
+                    data-year-id="${escapeAttr(year.id)}"
+                    value="${escapeAttr(year.label)}"
+                    aria-label="Назва навчального року або семестру"
+                    placeholder="Назва періоду"
+                    class="year-title-input w-full bg-white text-slate-800 font-semibold text-xs sm:text-sm px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
+                  />
+                  ${
+                    canDeleteYear
+                      ? `<button
+                          type="button"
+                          data-delete-year="${escapeAttr(year.id)}"
+                          title="Видалити рік / колонку"
+                          aria-label="Видалити період ${escapeAttr(year.label)}"
+                          class="btn-delete-year p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer"
+                        >
+                          ✕
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </th>
+            `;
+          })
+          .join('');
+
+        dom.tableHead.innerHTML = `
+          <tr>
+            <th class="px-4 py-3 min-w-[220px] sm:min-w-[260px] sticky left-0 z-10 bg-slate-50 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.07)]">
+              Навчальний предмет
+            </th>
+            ${yearHeaders}
+            <th class="px-2 py-3 w-12 text-center border-l border-slate-200">
+              <span class="sr-only">Видалити</span>
+            </th>
+          </tr>
+        `;
+
+        if (state.subjects.length === 0) {
+          dom.tableBody.innerHTML = `
+            <tr>
+              <td colspan="${state.years.length + 2}" class="px-6 py-10 text-center text-slate-500">
+                Список предметів порожній. Натисніть <strong>«Додати предмет»</strong> або завантажте фото / PDF-скан довідки.
+              </td>
+            </tr>
+          `;
+        } else {
+          dom.tableBody.innerHTML = state.subjects
+            .map((subj) => {
+              const cellsHtml = state.years
+                .map((year) => {
+                  const rawVal = subj.grades && subj.grades[year.id] !== undefined ? subj.grades[year.id] : '';
+                  const { sk, valid } = parseAndConvertGrade(rawVal);
+
+                  const inputClass = valid
+                    ? 'border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
+                    : 'border-rose-400 bg-rose-50/80 text-rose-800 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20';
+
+                  let badgeHtml = '';
+                  if (!valid) {
+                    badgeHtml = `<span class="sk-pill inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-md text-xs font-extrabold bg-rose-100 text-rose-700 border border-rose-200" title="Допустимі оцінки: цілі числа 1–12 або прочерк «-»">!</span>`;
+                  } else if (sk !== null) {
+                    badgeHtml = `<span class="sk-pill inline-flex items-center justify-center min-w-[30px] px-2 py-0.5 rounded-md text-xs font-extrabold ${getSkBadgeStyle(sk)}" title="Словацька оцінка: ${sk}">${sk}</span>`;
+                  } else {
+                    badgeHtml = `<span class="sk-pill inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-md text-xs font-medium text-slate-400">—</span>`;
+                  }
+
+                  if (state.displayMode === 'sk_only') {
+                    return `
+                      <td class="px-3 py-2.5 border-l border-slate-100">
+                        <div class="flex items-center gap-2">
+                          <input
+                            type="text"
+                            inputmode="numeric"
+                            data-subject-id="${escapeAttr(subj.id)}"
+                            data-year-id="${escapeAttr(year.id)}"
+                            value="${escapeAttr(sk !== null ? String(sk) : (!valid ? rawVal : ''))}"
+                            placeholder="—"
+                            aria-label="Словацька оцінка (1–5) для ${escapeAttr(subj.name)}, ${escapeAttr(year.label)}"
+                            class="grade-sk-input w-16 text-center font-bold text-sm px-2 py-1.5 rounded-lg border ${inputClass} outline-none transition"
+                          />
+                          <span class="ua-hint text-[11px] text-slate-400 truncate" title="Початкова UA оцінка: ${escapeAttr(rawVal || '—')}">
+                            ${rawVal && String(rawVal).trim() !== '-' ? `UA: ${escapeHtml(rawVal)}` : '—'}
+                          </span>
+                        </div>
+                      </td>
+                    `;
+                  }
+
+                  return `
+                    <td class="px-3 py-2.5 border-l border-slate-100">
+                      <div class="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          data-subject-id="${escapeAttr(subj.id)}"
+                          data-year-id="${escapeAttr(year.id)}"
+                          value="${escapeAttr(rawVal)}"
+                          placeholder="-"
+                          aria-label="Українська оцінка (1–12) для ${escapeAttr(subj.name)}, ${escapeAttr(year.label)}"
+                          class="grade-ua-input w-16 text-center font-semibold text-sm px-2 py-1.5 rounded-lg border ${inputClass} outline-none transition"
+                        />
+                        <span class="text-slate-300 text-xs select-none">→</span>
+                        ${badgeHtml}
+                      </div>
+                    </td>
+                  `;
+                })
+                .join('');
+
+              return `
+                <tr class="hover:bg-slate-50/80 transition group">
+                  <td class="px-4 py-2.5 sticky left-0 z-10 bg-white group-hover:bg-slate-50/80 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.07)]">
+                    <input
+                      type="text"
+                      data-subject-name-id="${escapeAttr(subj.id)}"
+                      value="${escapeAttr(subj.name)}"
+                      placeholder="Назва предмета"
+                      aria-label="Назва предмета"
+                      class="subject-title-input w-full bg-transparent hover:bg-white focus:bg-white text-slate-800 font-medium text-sm px-2.5 py-1.5 rounded-lg border border-transparent hover:border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition"
+                    />
+                  </td>
+                  ${cellsHtml}
+                  <td class="px-2 py-2.5 text-center border-l border-slate-100">
+                    <button
+                      type="button"
+                      data-delete-subject="${escapeAttr(subj.id)}"
+                      title="Видалити предмет"
+                      aria-label="Видалити предмет ${escapeAttr(subj.name)}"
+                      class="btn-delete-subject p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                    >
+                      <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+        }
+
+        const primaryAvg = state.calcMethod === 'all' ? stats.avgAllGrades : stats.avgByYears;
+        const footYearCells = stats.yearStats
+          .map((ys) => {
+            return `
+              <td class="px-3 py-3 border-l border-slate-200">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-medium text-slate-500">Середній (SK):</span>
+                  <span class="foot-year-avg text-sm font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-lg">
+                    ${formatAvg(ys.avg)}
+                  </span>
+                </div>
+              </td>
+            `;
+          })
+          .join('');
+
+        dom.tableFoot.innerHTML = `
+          <tr>
+            <td class="px-4 py-3 sticky left-0 z-10 bg-slate-50 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.07)]">
+              <div class="flex items-center justify-between gap-2">
+                <span>Середній бал за рік</span>
+                <span id="footOverallBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md">
+                  Загальний: ${formatAvg(primaryAvg)}
+                </span>
+              </div>
+            </td>
+            ${footYearCells}
+            <td class="px-2 py-3 border-l border-slate-200"></td>
+          </tr>
+        `;
+
+        bindTableEvents();
+      }
+
+      /**
+       * Легке оновлення підсумків без перемальовування інпутів, щоб не втрачати фокус курсора.
+       */
+      function syncLiveMetrics() {
+        saveState();
+        const stats = calculateStats();
+        renderSummary(stats);
+
+        const primaryAvg = state.calcMethod === 'all' ? stats.avgAllGrades : stats.avgByYears;
+        const footOverallBadge = document.getElementById('footOverallBadge');
+        if (footOverallBadge) {
+          footOverallBadge.textContent = `Загальний: ${formatAvg(primaryAvg)}`;
+        }
+
+        const footAvgEls = dom.tableFoot.querySelectorAll('.foot-year-avg');
+        stats.yearStats.forEach((ys, idx) => {
+          if (footAvgEls[idx]) {
+            footAvgEls[idx].textContent = formatAvg(ys.avg);
+          }
+        });
+      }
+
+      function renderAll() {
+        saveState();
+        renderModeSwitch();
+        const stats = calculateStats();
+        renderSummary(stats);
+        renderTable(stats);
+      }
+
+      function bindTableEvents() {
+        // Редагування назви предмета
+        dom.tableBody.querySelectorAll('.subject-title-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const subjId = e.target.getAttribute('data-subject-name-id');
+            const subj = state.subjects.find((s) => s.id === subjId);
+            if (subj) {
+              subj.name = e.target.value;
+              saveState();
+            }
+          });
+        });
+
+        // Редагування назви навчального року / періоду
+        dom.tableHead.querySelectorAll('.year-title-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const yearId = e.target.getAttribute('data-year-id');
+            const yr = state.years.find((y) => y.id === yearId);
+            if (yr) {
+              yr.label = e.target.value;
+              syncLiveMetrics();
+            }
+          });
+        });
+
+        // Редагування оцінки у режимі "UA -> SK"
+        dom.tableBody.querySelectorAll('.grade-ua-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const subjId = e.target.getAttribute('data-subject-id');
+            const yearId = e.target.getAttribute('data-year-id');
+            const subj = state.subjects.find((s) => s.id === subjId);
+            if (!subj) return;
+
+            const raw = e.target.value;
+            if (!subj.grades) subj.grades = {};
+            subj.grades[yearId] = raw;
+
+            const { sk, valid } = parseAndConvertGrade(raw);
+
+            if (!valid) {
+              e.target.className = 'grade-ua-input w-16 text-center font-semibold text-sm px-2 py-1.5 rounded-lg border border-rose-400 bg-rose-50/80 text-rose-800 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none transition';
+            } else {
+              e.target.className = 'grade-ua-input w-16 text-center font-semibold text-sm px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition';
+            }
+
+            const td = e.target.closest('td');
+            const pill = td ? td.querySelector('.sk-pill') : null;
+            if (pill) {
+              if (!valid) {
+                pill.className = 'sk-pill inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-md text-xs font-extrabold bg-rose-100 text-rose-700 border border-rose-200';
+                pill.textContent = '!';
+              } else if (sk !== null) {
+                pill.className = `sk-pill inline-flex items-center justify-center min-w-[30px] px-2 py-0.5 rounded-md text-xs font-extrabold ${getSkBadgeStyle(sk)}`;
+                pill.textContent = String(sk);
+              } else {
+                pill.className = 'sk-pill inline-flex items-center justify-center min-w-[30px] px-1.5 py-0.5 rounded-md text-xs font-medium text-slate-400';
+                pill.textContent = '—';
+              }
+            }
+
+            syncLiveMetrics();
+          });
+        });
+
+        // Редагування оцінки у режимі "Лише SK (1–5)"
+        dom.tableBody.querySelectorAll('.grade-sk-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const subjId = e.target.getAttribute('data-subject-id');
+            const yearId = e.target.getAttribute('data-year-id');
+            const subj = state.subjects.find((s) => s.id === subjId);
+            if (!subj) return;
+
+            const trimmed = e.target.value.trim();
+            if (!subj.grades) subj.grades = {};
+
+            const td = e.target.closest('td');
+            const uaHint = td ? td.querySelector('.ua-hint') : null;
+
+            if (trimmed === '' || trimmed === '-' || trimmed === '—' || /^н\/а$/i.test(trimmed)) {
+              subj.grades[yearId] = '-';
+              e.target.className = 'grade-sk-input w-16 text-center font-bold text-sm px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition';
+              if (uaHint) uaHint.textContent = '—';
+              syncLiveMetrics();
+              return;
+            }
+
+            const skNum = Number(trimmed);
+            if (Number.isInteger(skNum) && skNum >= 1 && skNum <= 5) {
+              const repUa = skNum === 1 ? '11' : skNum === 2 ? '8' : skNum === 3 ? '6' : skNum === 4 ? '4' : '2';
+              subj.grades[yearId] = repUa;
+              e.target.className = 'grade-sk-input w-16 text-center font-bold text-sm px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition';
+              if (uaHint) uaHint.textContent = `UA: ~${repUa}`;
+              syncLiveMetrics();
+            } else {
+              e.target.className = 'grade-sk-input w-16 text-center font-bold text-sm px-2 py-1.5 rounded-lg border border-rose-400 bg-rose-50/80 text-rose-800 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none transition';
+            }
+          });
+        });
+
+        // Видалення предмета
+        dom.tableBody.querySelectorAll('.btn-delete-subject').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const subjId = e.currentTarget.getAttribute('data-delete-subject');
+            state.subjects = state.subjects.filter((s) => s.id !== subjId);
+            renderAll();
+          });
+        });
+
+        // Видалення навчального року / стовпця
+        dom.tableHead.querySelectorAll('.btn-delete-year').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            if (state.years.length <= 1) return;
+            const yearId = e.currentTarget.getAttribute('data-delete-year');
+            state.years = state.years.filter((y) => y.id !== yearId);
+            state.subjects.forEach((subj) => {
+              if (subj.grades && Object.prototype.hasOwnProperty.call(subj.grades, yearId)) {
+                delete subj.grades[yearId];
+              }
+            });
+            renderAll();
+          });
+        });
+      }
+
+      // Додавання предмета
+      dom.btnAddSubject.addEventListener('click', () => {
+        const grades = {};
+        state.years.forEach((y) => {
+          grades[y.id] = '-';
+        });
+        state.subjects.push({
+          id: uid('s'),
+          name: '',
+          grades,
+        });
+        renderAll();
+
+        const inputs = dom.tableBody.querySelectorAll('.subject-title-input');
+        const lastInput = inputs[inputs.length - 1];
+        if (lastInput) {
+          lastInput.focus();
+          lastInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+      // Додавання навчального року / семестру
+      dom.btnAddYear.addEventListener('click', () => {
+        const nextIdx = state.years.length + 1;
+        const newYear = {
+          id: uid('y'),
+          label: `${nextIdx} період`,
+        };
+        state.years.push(newYear);
+        state.subjects.forEach((subj) => {
+          if (!subj.grades) subj.grades = {};
+          subj.grades[newYear.id] = '-';
+        });
+        renderAll();
+      });
+
+      // Перемикачі режиму відображення та методу розрахунку
+      dom.btnModeBoth.addEventListener('click', () => {
+        state.displayMode = 'both';
+        renderAll();
+      });
+
+      dom.btnModeSkOnly.addEventListener('click', () => {
+        state.displayMode = 'sk_only';
+        renderAll();
+      });
+
+      dom.calcMethodSelect.addEventListener('change', (e) => {
+        state.calcMethod = e.target.value === 'all' ? 'all' : 'yearly';
+        renderAll();
+      });
+
+      // Скидання прикладу та очищення
+      dom.btnResetDemo.addEventListener('click', () => {
+        const keepMethod = state.calcMethod;
+        const keepMode = state.displayMode;
+        state = cloneDemo();
+        state.calcMethod = keepMethod;
+        state.displayMode = keepMode;
+        renderAll();
+        showStatus('Відновлено приклад шкільної довідки (8, 9, 10 класи та 11 клас, І сем.).', 'success');
+      });
+
+      dom.btnOpenClearModal.addEventListener('click', () => {
+        dom.clearModal.classList.remove('hidden');
+      });
+
+      dom.btnCancelClear.addEventListener('click', () => {
+        dom.clearModal.classList.add('hidden');
+      });
+
+      dom.clearModal.addEventListener('click', (e) => {
+        if (e.target === dom.clearModal) {
+          dom.clearModal.classList.add('hidden');
+        }
+      });
+
+      dom.btnConfirmClear.addEventListener('click', () => {
+        const keepMethod = state.calcMethod;
+        const keepMode = state.displayMode;
+        state = createBlankState();
+        state.calcMethod = keepMethod;
+        state.displayMode = keepMode;
+        dom.clearModal.classList.add('hidden');
+        renderAll();
+        showStatus('Таблицю очищено. Введіть свої предмети та оцінки або завантажте фото / PDF.', 'info');
+      });
+
+      dom.btnCloseStatus.addEventListener('click', hideStatus);
+
+      // --- Робота з файлами (Фото та PDF) і розпізнавання через Gemini API ---
+
+      function isPdfFile(file) {
+        if (!file) return false;
+        const type = String(file.type || '').toLowerCase();
+        const name = String(file.name || '').toLowerCase();
+        return type === 'application/pdf' || name.endsWith('.pdf');
+      }
+
+      function isSupportedFile(file) {
+        if (!file) return false;
+        const type = String(file.type || '').toLowerCase();
+        return type.startsWith('image/') || isPdfFile(file);
+      }
+
+      function setLoadingState(loading, fileName = '') {
+        isProcessingFile = loading;
+        dom.fileInput.disabled = loading;
+
+        if (loading) {
+          dom.dropZoneIdle.classList.add('hidden');
+          dom.dropZoneLoading.classList.remove('hidden');
+          dom.dropZone.classList.add('border-emerald-500', 'bg-emerald-50/80');
+          dom.loadingTitle.textContent = fileName
+            ? `Аналізуємо «${fileName}» та розпізнаємо оцінки...`
+            : 'Аналізуємо документ та розпізнаємо оцінки...';
+
+          [dom.btnHeaderUpload, dom.btnPickFile].forEach((btn) => {
+            btn.classList.add('opacity-55', 'pointer-events-none');
+          });
+        } else {
+          dom.dropZoneLoading.classList.add('hidden');
+          dom.dropZoneIdle.classList.remove('hidden');
+          dom.dropZone.classList.remove('border-emerald-500', 'bg-emerald-50/80');
+
+          [dom.btnHeaderUpload, dom.btnPickFile].forEach((btn) => {
+            btn.classList.remove('opacity-55', 'pointer-events-none');
+          });
+        }
+      }
+
+      function renderDocumentPreview(file) {
+        if (currentPreviewUrl) {
+          URL.revokeObjectURL(currentPreviewUrl);
+          currentPreviewUrl = null;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        const pdf = isPdfFile(file);
+
+        currentPreviewUrl = objectUrl;
+        currentPreviewIsPdf = pdf;
+        currentPreviewName = file.name || (pdf ? 'Документ.pdf' : 'Зображення');
+        inlinePreviewExpanded = true;
+
+        dom.previewTypeBadge.textContent = pdf ? 'PDF' : 'ФОТО';
+        dom.previewTypeBadge.className = pdf
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-rose-100 text-rose-800 border border-rose-200 shrink-0'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-blue-100 text-blue-800 border border-blue-200 shrink-0';
+
+        dom.previewFileName.textContent = currentPreviewName;
+        dom.btnOpenNewTab.href = objectUrl;
+        dom.btnModalNewTab.href = objectUrl;
+        dom.modalDocTitle.textContent = currentPreviewName;
+
+        if (pdf) {
+          dom.inlinePreviewBody.innerHTML = `
+            <iframe
+              src="${objectUrl}"
+              title="Попередній перегляд PDF-документа"
+              class="w-full h-[540px] rounded-xl border border-slate-300 bg-white shadow-sm"
+            ></iframe>
+          `;
+          dom.modalDocBody.innerHTML = `
+            <iframe
+              src="${objectUrl}"
+              title="Повноекранний перегляд PDF-документа"
+              class="w-full h-[76vh] rounded-xl border border-slate-300 bg-white shadow-sm"
+            ></iframe>
+          `;
+        } else {
+          dom.inlinePreviewBody.innerHTML = `
+            <img
+              src="${objectUrl}"
+              alt="${escapeAttr(currentPreviewName)}"
+              class="max-h-[460px] w-auto rounded-xl border border-slate-300 bg-white shadow-sm object-contain"
+            />
+          `;
+          dom.modalDocBody.innerHTML = `
+            <img
+              src="${objectUrl}"
+              alt="${escapeAttr(currentPreviewName)}"
+              class="max-w-full h-auto rounded-xl bg-white shadow-sm"
+            />
+          `;
+        }
+
+        dom.inlinePreviewBody.classList.remove('hidden');
+        dom.btnToggleInlinePreview.textContent = 'Згорнути перегляд';
+        dom.previewPanel.classList.remove('hidden');
+      }
+
+      /**
+       * Читає файл зображення або PDF як Base64.
+       * Великі зображення (> 2000px або > 3.5MB) стискає на canvas для стабільної передачі у Gemini API.
+       */
+      function prepareFilePayload(file) {
+        return new Promise((resolve, reject) => {
+          const pdf = isPdfFile(file);
+          const reader = new FileReader();
+
+          reader.onerror = () => reject(new Error('Не вдалося прочитати вибраний файл.'));
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            const match = dataUrl.match(/^data:([^;]*);base64,(.+)$/);
+            if (!match) {
+              reject(new Error('Некоректний формат файлу при зчитуванні.'));
+              return;
+            }
+
+            if (pdf) {
+              resolve({
+                mimeType: 'application/pdf',
+                base64Data: match[2],
+              });
+              return;
+            }
+
+            const detectedMime = match[1] || file.type || 'image/jpeg';
+            const img = new Image();
+            img.onerror = () => reject(new Error('Не вдалося відкрити зображення. Перевірте файл.'));
+            img.onload = () => {
+              const MAX_SIDE = 2000;
+              let { width, height } = img;
+
+              if (width <= MAX_SIDE && height <= MAX_SIDE && file.size <= 3.5 * 1024 * 1024) {
+                resolve({
+                  mimeType: detectedMime,
+                  base64Data: match[2],
+                });
+                return;
+              }
+
+              if (width > MAX_SIDE || height > MAX_SIDE) {
+                if (width >= height) {
+                  height = Math.round((height * MAX_SIDE) / width);
+                  width = MAX_SIDE;
+                } else {
+                  width = Math.round((width * MAX_SIDE) / height);
+                  height = MAX_SIDE;
+                }
+              }
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const compressed = canvas.toDataURL('image/jpeg', 0.9);
+              resolve({
+                mimeType: 'image/jpeg',
+                base64Data: compressed.split(',')[1],
+              });
+            };
+            img.src = dataUrl;
+          };
+
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function fetchWithRetry(url, options, maxRetries = 3) {
+        let delay = 1000;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+
+          const errBody = await response.text().catch(() => '');
+          throw new Error(`Помилка API (${response.status}): ${errBody.slice(0, 180)}`);
+        }
+      }
+
+      /**
+       * Розпізнає таблицю предметів, періодів та оцінок (1–12) через Gemini API.
+       */
+      async function extractGradesWithGemini(base64Data, mimeType) {
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const systemInstruction = [
+          'Ти — високоточний OCR-асистент для розпізнавання українських шкільних табелів, свідоцтв досягнень та академічних довідок з оцінками (як зі звичайних фото, так і з багатосторінкових або односторінкових PDF-сканів).',
+          'Проаналізуй увесь документ (усі сторінки, якщо це PDF) та витягни структуровані дані:',
+          '1. Якщо в багатосторінковому PDF таблиця оцінок продовжується на наступній сторінці (ті самі колонки періодів/класів, продовження предметів) або різні сторінки містять різні класи для одного учня — коректно об’єднай їх у єдину зведену таблицю.',
+          '2. periods — масив назв усіх колонок (навчальних років, класів або семестрів) зліва направо, наприклад: ["8 клас (2019–2020)", "9 клас (2020–2021)", "10 клас (2021–2022)", "11 клас, І сем."].',
+          '3. subjects — масив усіх навчальних предметів зверху вниз у порядку документа. Виправляй дрібні очевидні помилки OCR у назвах предметів українською мовою.',
+          '4. Для кожного предмета масив grades має містити рівно стільки елементів, скільки періодів у periods:',
+          '   - ціле число від 1 до 12, якщо виставлено бал за 12-бальною шкалою;',
+          '   - null, якщо стоїть прочерк ("-", "—"), порожньо, "н/а", "звільн.", "зар." або предмет не вивчався у цьому періоді.',
+          '5. Якщо таблицю з оцінками знайти неможливо, поверни порожні масиви та поясни причину в errorReason.'
+        ].join('\n');
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: systemInstruction }],
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: 'Розпізнай усі навчальні періоди, предмети та оцінки за 12-бальною шкалою з цього документа.' },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64Data,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                periods: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' },
+                },
+                subjects: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING' },
+                      grades: {
+                        type: 'ARRAY',
+                        items: {
+                          type: 'INTEGER',
+                          nullable: true,
+                        },
+                      },
+                    },
+                    required: ['name', 'grades'],
+                  },
+                },
+                errorReason: {
+                  type: 'STRING',
+                  nullable: true,
+                },
+              },
+              required: ['periods', 'subjects'],
+            },
+          },
+        };
+
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        const result = await response.json();
+        const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) {
+          throw new Error('Модель не повернула розпізнаний текст.');
+        }
+
+        return JSON.parse(jsonText);
+      }
+
+      async function handleUploadedFile(file) {
+        if (!file || isProcessingFile) return;
+
+        if (!isSupportedFile(file)) {
+          showStatus('Будь ласка, оберіть зображення (JPG, PNG, WEBP) або PDF-документ (.pdf).', 'error');
+          return;
+        }
+
+        hideStatus();
+        renderDocumentPreview(file);
+        setLoadingState(true, file.name);
+
+        try {
+          const { mimeType, base64Data } = await prepareFilePayload(file);
+          const extracted = await extractGradesWithGemini(base64Data, mimeType);
+
+          if (
+            !extracted ||
+            !Array.isArray(extracted.periods) ||
+            !Array.isArray(extracted.subjects) ||
+            extracted.periods.length === 0 ||
+            extracted.subjects.length === 0
+          ) {
+            const msg =
+              extracted && extracted.errorReason
+                ? extracted.errorReason
+                : 'Не вдалося знайти таблицю з оцінками у завантаженому файлі. Спробуйте чіткіший скан або фото.';
+            showStatus(msg, 'warning');
+            return;
+          }
+
+          const newYears = extracted.periods.map((label, idx) => ({
+            id: uid(`y${idx}`),
+            label: String(label || `${idx + 1} період`).trim(),
+          }));
+
+          let gradesCount = 0;
+          const newSubjects = extracted.subjects
+            .filter((item) => item && String(item.name || '').trim() !== '')
+            .map((item, sIdx) => {
+              const gradesMap = {};
+              const rawList = Array.isArray(item.grades) ? item.grades : [];
+
+              newYears.forEach((yr, yIdx) => {
+                const rawVal = rawList[yIdx];
+                if (rawVal === null || rawVal === undefined || rawVal === '') {
+                  gradesMap[yr.id] = '-';
+                } else {
+                  const num = Number(rawVal);
+                  if (Number.isInteger(num) && num >= 1 && num <= 12) {
+                    gradesMap[yr.id] = String(num);
+                    gradesCount += 1;
+                  } else {
+                    gradesMap[yr.id] = '-';
+                  }
+                }
+              });
+
+              return {
+                id: uid(`s${sIdx}`),
+                name: String(item.name).trim(),
+                grades: gradesMap,
+              };
+            });
+
+          if (newSubjects.length === 0) {
+            showStatus('Не вдалося витягти жодного предмета з документа.', 'warning');
+            return;
+          }
+
+          state = {
+            calcMethod: state.calcMethod,
+            displayMode: state.displayMode,
+            years: newYears,
+            subjects: newSubjects,
+          };
+
+          renderAll();
+          showStatus(
+            `Успішно розпізнано: ${newSubjects.length} ${pluralSubjects(newSubjects.length)}, ${newYears.length} ${pluralPeriods(newYears.length)}, враховано ${gradesCount} ${pluralGrades(gradesCount)}. Звірте дані з оригіналом документа нижче.`,
+            'success'
+          );
+        } catch (err) {
+          console.error('Помилка розпізнавання документа:', err);
+          showStatus(
+            'Не вдалося автоматично розпізнати документ. Ви можете звірити його на панелі перегляду вище та заповнити або підправити таблицю вручну.',
+            'error'
+          );
+        } finally {
+          setLoadingState(false);
+          dom.fileInput.value = '';
+        }
+      }
+
+      // Надійна прив'язка вибору файлу (через <label for="fileInput"> + клавіатурну доступність + drag-and-drop)
+      dom.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          handleUploadedFile(file);
+        }
+      });
+
+      [dom.btnHeaderUpload, dom.btnPickFile].forEach((lbl) => {
+        lbl.addEventListener('keydown', (e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !isProcessingFile) {
+            e.preventDefault();
+            dom.fileInput.click();
+          }
+        });
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dom.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isProcessingFile) {
+            dom.dropZone.classList.add('border-emerald-600', 'bg-emerald-100/60');
+          }
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dom.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isProcessingFile) {
+            dom.dropZone.classList.remove('border-emerald-600', 'bg-emerald-100/60');
+          }
+        });
+      });
+
+      dom.dropZone.addEventListener('drop', (e) => {
+        if (isProcessingFile) return;
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          handleUploadedFile(files[0]);
+        }
+      });
+
+      // Керування панеллю перегляду документа та модальним вікном
+      dom.btnToggleInlinePreview.addEventListener('click', () => {
+        inlinePreviewExpanded = !inlinePreviewExpanded;
+        if (inlinePreviewExpanded) {
+          dom.inlinePreviewBody.classList.remove('hidden');
+          dom.btnToggleInlinePreview.textContent = 'Згорнути перегляд';
+        } else {
+          dom.inlinePreviewBody.classList.add('hidden');
+          dom.btnToggleInlinePreview.textContent = 'Розгорнути перегляд';
+        }
+      });
+
+      dom.btnFullscreenPreview.addEventListener('click', () => {
+        if (currentPreviewUrl) {
+          dom.fullscreenModal.classList.remove('hidden');
+        }
+      });
+
+      dom.btnCloseFullscreenModal.addEventListener('click', () => {
+        dom.fullscreenModal.classList.add('hidden');
+      });
+
+      dom.fullscreenModal.addEventListener('click', (e) => {
+        if (e.target === dom.fullscreenModal) {
+          dom.fullscreenModal.classList.add('hidden');
+        }
+      });
+
+      dom.btnHidePreviewPanel.addEventListener('click', () => {
+        dom.previewPanel.classList.add('hidden');
+      });
+
+      // Допоміжні функції екранування та відмінювання
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      function pluralGrades(n) {
+        const abs = Math.abs(n) % 100;
+        const last = abs % 10;
+        if (abs > 10 && abs < 20) return 'оцінок';
+        if (last === 1) return 'оцінка';
+        if (last >= 2 && last <= 4) return 'оцінки';
+        return 'оцінок';
+      }
+
+      function pluralSubjects(n) {
+        const abs = Math.abs(n) % 100;
+        const last = abs % 10;
+        if (abs > 10 && abs < 20) return 'предметів';
+        if (last === 1) return 'предмет';
+        if (last >= 2 && last <= 4) return 'предмети';
+        return 'предметів';
+      }
+
+      function pluralPeriods(n) {
+        const abs = Math.abs(n) % 100;
+        const last = abs % 10;
+        if (abs > 10 && abs < 20) return 'періодів';
+        if (last === 1) return 'період';
+        if (last >= 2 && last <= 4) return 'періоди';
+        return 'періодів';
+      }
+
+      // Первинна ініціалізація
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
